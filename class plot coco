@@ -1,0 +1,82 @@
+import json
+import matplotlib.pyplot as plt
+import pandas as pd
+from collections import Counter
+
+# Path to COCO annotations
+ann_file = "Dataset/COCO/annotations_trainval2017/annotations/instances_train2017.json"
+
+with open(ann_file, "r") as f:
+    coco = json.load(f)
+
+# Map category id → name
+id2name = {cat["id"]: cat["name"] for cat in coco["categories"]}
+
+# Count annotations
+counts = Counter([ann["category_id"] for ann in coco["annotations"]])
+
+# Convert to DataFrame
+df_coco = pd.DataFrame({
+    "class": [id2name[k] for k in counts.keys()],
+    "count": list(counts.values())
+}).sort_values("count", ascending=False)
+
+# Plot
+plt.figure(figsize=(18,6))
+plt.bar(df_coco["class"], df_coco["count"])
+plt.xticks(rotation=90)
+plt.title("COCO 2017 - Class Distribution")
+plt.ylabel("Number of Instances")
+plt.tight_layout()
+plt.show()
+
+
+
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Load files
+ann = pd.read_csv("train-annotations-bbox.csv")
+classes = pd.read_csv("class-descriptions-boxable.csv", header=None)
+
+classes.columns = ["LabelName", "ClassName"]
+
+# Count
+counts = ann["LabelName"].value_counts().reset_index()
+counts.columns = ["LabelName", "count"]
+
+# Merge names
+df_oi = counts.merge(classes, on="LabelName")
+
+df_oi = df_oi.sort_values("count", ascending=False)
+
+# Plot
+plt.figure(figsize=(25,6))
+plt.bar(df_oi["ClassName"], df_oi["count"])
+plt.xticks(rotation=90, fontsize=6)
+plt.title("Open Images V7 - Class Distribution (600 classes)")
+plt.ylabel("Number of Instances")
+plt.tight_layout()
+plt.show()
+
+
+plt.figure(figsize=(20,6))
+
+plt.plot(
+    df_coco["class"],
+    df_coco["count"] / df_coco["count"].sum(),
+    label="COCO", marker="o"
+)
+
+plt.plot(
+    df_oi["ClassName"][:80],   # only top 80 for visibility
+    df_oi["count"][:80] / df_oi["count"].sum(),
+    label="OpenImages (Top 80)", marker="x"
+)
+
+plt.xticks(rotation=90)
+plt.ylabel("Normalized Frequency")
+plt.title("Class Distribution Comparison")
+plt.legend()
+plt.tight_layout()
+plt.show()
